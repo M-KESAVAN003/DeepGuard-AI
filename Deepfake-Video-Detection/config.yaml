@@ -1,0 +1,89 @@
+# Central configuration. Load via utils.config.load_config(profile="dev"|"full").
+# Values under `profiles.<name>` override the base values (deep merge).
+project:
+  name: "DeepGuard AI - Deepfake Video Detection System"
+  tagline: "Detect Manipulated Videos with Deep Learning."
+  seed: 42
+
+paths:
+  dataset_dir: dataset
+  real_dir: dataset/real
+  fake_dir: dataset/fake
+  processed_dir: dataset/processed
+  model_path: models/saved/deepfake_cnn_lstm.keras
+  model_config_path: models/saved/model_config.json
+  history_json: outputs/training_history.json   # path required by the project spec
+  graphs_dir: outputs/graphs
+  reports_dir: outputs/reports
+  history_dir: outputs/history
+  tmp_upload_dir: tmp_uploads                    # deleted after each analysis
+
+video:
+  allowed_extensions: [".mp4"]                   # ".avi", ".mov" optional if codecs allow
+  optional_extensions: [".avi", ".mov"]
+  max_file_size_mb: 200
+  min_duration_seconds: 2.0
+  max_duration_seconds: 120.0
+
+frames:
+  sample_every_n_frames: 5                       # configurable sampling rate
+  max_frames: 150                                # cap per video (memory safety)
+  min_usable_frames: 10                          # below this -> INSUFFICIENT EVIDENCE
+
+face_detection:
+  backend: mediapipe                             # mediapipe | opencv_haar (fallback)
+  min_confidence: 0.6
+  crop_margin: 0.25                              # extra context around the face box
+  track_faces: true
+  multiple_faces: prominent                      # v1: largest/most stable face track
+  image_size: 224                                # output face crop is 224 x 224
+  normalize: "imagenet_mobilenetv2"              # scaling to [-1, 1] for MobileNetV2
+
+model:
+  backbone: mobilenetv2                          # transfer learning (ImageNet weights)
+  backbone_trainable: false                      # fine-tuning enabled in a later stage
+  feature_dim: 1280                              # MobileNetV2 + global average pooling
+  sequence_length: 20                            # 20 or 30
+  lstm_units: 128
+  dropout: 0.4
+  dense_units: 64
+  output: sigmoid                                # P(FAKE); P(REAL) = 1 - P(FAKE)
+  label_map: {real: 0, fake: 1}
+
+training:
+  optimizer: adam
+  learning_rate: 0.0001
+  loss: binary_crossentropy
+  batch_size: 8
+  epochs: 30
+  early_stopping_patience: 5
+  reduce_lr_patience: 2
+  reduce_lr_factor: 0.5
+  use_class_weights: true
+  split:
+    train: 0.70
+    val: 0.15
+    test: 0.15
+    group_by: source_video                       # leakage-safe: split by source video / identity
+
+prediction:
+  # PROVISIONAL. Must be recalibrated on the validation set in Phase 6/7.
+  uncertainty_margin: 0.15                       # |P(FAKE)-0.5| below this -> UNCERTAIN
+  min_faces_ratio: 0.5                           # share of sampled frames needing a usable face
+
+app:
+  page_title: "DeepGuard AI"
+  theme: {background: "#0B1530", primary: "#3B82F6", accent: "#8B5CF6", text: "#FFFFFF"}
+  store_history: true                            # metadata only, never videos
+  save_uploaded_videos: false                    # privacy default
+
+# Quick development test vs full training (clearly separated)
+profiles:
+  dev:       # smoke tests only - results are NOT representative of real performance
+    frames: {sample_every_n_frames: 10, max_frames: 40, min_usable_frames: 5}
+    model: {sequence_length: 10, lstm_units: 32, dense_units: 16}
+    training: {batch_size: 2, epochs: 2, early_stopping_patience: 1}
+  full:
+    frames: {sample_every_n_frames: 5, max_frames: 150}
+    model: {sequence_length: 30}
+    training: {epochs: 30}

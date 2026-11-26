@@ -1,0 +1,35 @@
+# Deepfake Video Detection Using CNN-LSTM
+# Target: Python 3.10 - 3.12 (3.11 recommended). CPU-compatible; GPU optional.
+# Pins are chosen to be mutually compatible:
+#   TensorFlow 2.16.x needs numpy>=1.26,<2.0 and protobuf<5
+#   MediaPipe 0.10.14 needs numpy<2, protobuf>=4.25.3,<5 and opencv-contrib-python
+#   Streamlit 1.39 accepts protobuf<6
+# Install with:  pip install -r requirements.txt   then run:  pip check
+
+# --- Deep learning ---
+tensorflow==2.16.2        # bundles Keras 3; `tensorflow-cpu` works too
+numpy==1.26.4
+
+# --- Computer vision ---
+# mediapipe depends on opencv-contrib-python, which also provides `cv2`.
+# Do NOT also install opencv-python / opencv-python-headless (duplicate cv2 conflicts).
+opencv-contrib-python==4.10.0.84
+mediapipe==0.10.14
+pillow==10.4.0
+
+# --- Data processing ---
+pandas==2.2.3
+scikit-learn==1.5.2
+PyYAML==6.0.2
+tqdm==4.66.5
+
+# --- Visualization ---
+matplotlib==3.9.2
+plotly==5.24.1
+
+# --- Web app and reporting ---
+streamlit==1.39.0
+reportlab==4.2.5
+
+# --- Testing ---
+pytest==8.3.3
